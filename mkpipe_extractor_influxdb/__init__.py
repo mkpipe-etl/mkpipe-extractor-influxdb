@@ -16,6 +16,10 @@ class InfluxDBExtractor(BaseExtractor, variant='influxdb'):
         self.org = connection.extra.get('org', '')
         self.bucket = connection.database
 
+    def detect_tz_aware(self, table, spark):
+        """InfluxDB _time is UTC (RFC3339)."""
+        return table.iterate_column_type == 'datetime'
+
     def extract(self, table: TableConfig, spark, last_point: Optional[str] = None) -> ExtractResult:
         logger.info({
             'table': table.target_name,
@@ -44,6 +48,7 @@ class InfluxDBExtractor(BaseExtractor, variant='influxdb'):
             )
             write_mode = 'append'
         elif table.replication_method.value == 'incremental' and last_point:
+            last_point = self.normalize_watermark(last_point, table, spark)
             flux_query = (
                 f'from(bucket: "{self.bucket}") '
                 f'|> range(start: {last_point}) '
@@ -84,7 +89,9 @@ class InfluxDBExtractor(BaseExtractor, variant='influxdb'):
 
         last_point_value = None
         if records:
-            last_point_value = records[-1].get('_time')
+            last_point_value = self.format_watermark(
+                max(r['_time'] for r in records if r.get('_time')), table, spark
+            )
 
         logger.info({
             'table': table.target_name,

@@ -2,10 +2,10 @@ from setuptools import setup, find_packages
 
 setup(
     name='mkpipe-extractor-influxdb',
-    version='0.2.1',
+    version='0.3.0',
     license='Apache License 2.0',
     packages=find_packages(),
-    install_requires=['mkpipe', 'influxdb-client'],
+    install_requires=['mkpipe>=0.36.1', 'influxdb-client'],
     include_package_data=True,
     entry_points={
         'mkpipe.extractors': [
